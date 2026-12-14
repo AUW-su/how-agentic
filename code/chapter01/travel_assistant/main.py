@@ -114,10 +114,12 @@ def call_model(messages, config):
     )
     print("正在调用模型……")
     try:
-        with build_opener(NoRedirect).open(request, timeout=45) as response:
+        with build_opener(NoRedirect).open(request, timeout=120) as response:
             choice = json.load(response)["choices"][0]
     except HTTPError as exc:
         raise RuntimeError(f"模型接口返回 HTTP {exc.code}，请检查服务配置与额度。") from None
+    except TimeoutError:
+        raise RuntimeError("模型响应超时（等待上限 120 秒），请稍后重试，或检查模型服务与网络。") from None
     except URLError:
         raise RuntimeError("模型连接失败，请检查接口地址与网络。") from None
     # 被截断或被服务拒绝的输出不能当作正常完成。
